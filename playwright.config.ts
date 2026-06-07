@@ -11,6 +11,7 @@ const useDyn365Auth = Boolean(envConfig.dyn365.orgUrl);
  */
 export default defineConfig({
   testDir: './tests',
+  testIgnore: ['**/ado_update.spec.ts'],
 
   timeout: 1 * 60 * 1000,
   expect: {

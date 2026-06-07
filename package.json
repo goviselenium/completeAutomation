@@ -12,7 +12,8 @@
     "test:dev": "node scripts/run-env.mjs dev",
     "test:uat": "node scripts/run-env.mjs uat",
     "test:staging": "node scripts/run-env.mjs staging",
-    "test:update-ado": "node scripts/update-ado.mjs staging"
+    "test:update-ado": "node scripts/update-ado.mjs staging",
+    "test:count-report": "node scripts/run-env.mjs dev -- tests/count_tests.spec.ts"
   },
   "keywords": [],
   "author": "",
