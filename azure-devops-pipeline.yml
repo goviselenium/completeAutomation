@@ -18,19 +18,23 @@ variables:
   - group: playwright-${{ parameters.environment }}
 
 steps:
-  - task: NodeTool@0
+  - task: UseDotNet@2
     inputs:
-      versionSpec: "18"
-    displayName: "Install Node.js"
+      packageType: sdk
+      version: "10.x"
+    displayName: "Install .NET SDK"
 
-  - script: npm ci
-    displayName: "npm ci"
+  - script: dotnet restore PlaywrightNUnit/PlaywrightNUnit.csproj
+    displayName: "dotnet restore"
 
-  - script: npx playwright install --with-deps
+  - script: dotnet build PlaywrightNUnit/PlaywrightNUnit.csproj --no-restore
+    displayName: "dotnet build"
+
+  - script: pwsh PlaywrightNUnit/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
     displayName: "Install Playwright browsers"
 
-  - script: node scripts/run-env.mjs ${{ parameters.environment }} -- --grep PlaywrightWithAzureDevOpsPipeline
-    displayName: "Run Playwright tests (${{ parameters.environment }})"
+  - script: dotnet test PlaywrightNUnit/PlaywrightNUnit.csproj --no-build --filter "Category=PlaywrightWithAzureDevOpsPipeline" --logger "junit;LogFilePath=junit-test-report.xml" --logger "trx;LogFileName=test-results.trx"
+    displayName: "Run Playwright NUnit tests (${{ parameters.environment }})"
     env:
       CI: "true"
       TEST_EXECUTION_ENV: ${{ parameters.environment }}
@@ -55,12 +59,12 @@ steps:
       testResultsFiles: "junit-test-report.xml"
       mergeTestResults: true
       failTaskOnFailedTests: true
-      testRunTitle: "Playwright Tests (${{ parameters.environment }})"
+      testRunTitle: "Playwright NUnit Tests (${{ parameters.environment }})"
     condition: succeededOrFailed()
 
   - task: PublishPipelineArtifact@1
     inputs:
-      targetPath: playwright-report
-      artifact: playwright-report-${{ parameters.environment }}
+      targetPath: test-results
+      artifact: playwright-test-results-${{ parameters.environment }}
       publishLocation: "pipeline"
     condition: succeededOrFailed()

@@ -12,3 +12,11 @@ node_modules/
 /allure-results
 /.DS_Store
 /test-data/.DS_Store
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+*.trx
