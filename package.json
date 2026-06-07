@@ -1,0 +1,37 @@
+{
+  "name": "playwrighttypescripttutorialfullcourse",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "DataDrivenTesting": "npx playwright test --grep @DataDrivenTesting",
+    "Suite": "npx playwright test --grep \"@SmokeTesting|@RegressionTesting\"",
+    "SmokeTesting": "npx playwright test --grep @SmokeTesting",
+    "RegressionTesting": "npx playwright test --grep @RegressionTesting",
+    "test": "node scripts/run-env.mjs dev",
+    "test:dev": "node scripts/run-env.mjs dev",
+    "test:uat": "node scripts/run-env.mjs uat",
+    "test:staging": "node scripts/run-env.mjs staging",
+    "test:update-ado": "node scripts/update-ado.mjs staging"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.9.3",
+    "allure-playwright": "^3.0.7"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^9.4.0",
+    "axios": "^1.7.9",
+    "csv-parse": "^5.6.0",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "fast-xml-parser": "^5.3.3",
+    "mammoth": "^1.11.0",
+    "pdfjs-dist": "^5.4.530",
+    "xlsx": "^0.18.5"
+  }
+}

@@ -1,0 +1,80 @@
+trigger:
+  - main
+
+parameters:
+  - name: environment
+    displayName: Target environment
+    type: string
+    default: staging
+    values:
+      - dev
+      - uat
+      - staging
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: playwright-${{ parameters.environment }}
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: "18"
+    displayName: "Install Node.js"
+
+  - script: npm ci
+    displayName: "npm ci"
+
+  - script: npx playwright install --with-deps
+    displayName: "Install Playwright browsers"
+
+  - script: node scripts/run-env.mjs ${{ parameters.environment }} -- --grep PlaywrightWithAzureDevOpsPipeline
+    displayName: "Run Playwright tests (${{ parameters.environment }})"
+    env:
+      CI: "true"
+      TEST_EXECUTION_ENV: ${{ parameters.environment }}
+      PIPELINE: "Yes"
+      UPDATE_TEST_PLAN: "Yes"
+      AZURE_DEVOPS_ORG: $(AZURE_DEVOPS_ORG)
+      AZURE_DEVOPS_PROJECT: $(AZURE_DEVOPS_PROJECT)
+      TEST_PLAN_ID: $(TEST_PLAN_ID)
+      TEST_SUITE_ID: $(TEST_SUITE_ID)
+      AZURE_DEVOPS_USER: $(AZURE_DEVOPS_USER)
+      AZURE_DEVOPS_PASS: $(AZURE_DEVOPS_PASS)
+      DYN365_USERNAME: $(DYN365_USERNAME)
+      DYN365_PASSWORD: $(DYN365_PASSWORD)
+      DYN365_ORGURL: $(DYN365_ORGURL)
+      CSH_APPID: $(CSH_APPID)
+      CSW_APPID: $(CSW_APPID)
+
+  - script: node scripts/update-ado.mjs ${{ parameters.environment }}
+    displayName: "Update Azure DevOps test plan (${{ parameters.environment }})"
+    condition: always()
+    env:
+      TEST_EXECUTION_ENV: ${{ parameters.environment }}
+      PIPELINE: "Yes"
+      UPDATE_TEST_PLAN: "Yes"
+      AZURE_DEVOPS_ORG: $(AZURE_DEVOPS_ORG)
+      AZURE_DEVOPS_PROJECT: $(AZURE_DEVOPS_PROJECT)
+      TEST_PLAN_ID: $(TEST_PLAN_ID)
+      TEST_SUITE_ID: $(TEST_SUITE_ID)
+      AZURE_DEVOPS_USER: $(AZURE_DEVOPS_USER)
+      AZURE_DEVOPS_PASS: $(AZURE_DEVOPS_PASS)
+
+  - task: PublishTestResults@2
+    displayName: "Publish test results"
+    inputs:
+      testResultsFormat: "JUnit"
+      testResultsFiles: "junit-test-report.xml"
+      mergeTestResults: true
+      failTaskOnFailedTests: true
+      testRunTitle: "Playwright Tests (${{ parameters.environment }})"
+    condition: succeededOrFailed()
+
+  - task: PublishPipelineArtifact@1
+    inputs:
+      targetPath: playwright-report
+      artifact: playwright-report-${{ parameters.environment }}
+      publishLocation: "pipeline"
+    condition: succeededOrFailed()

@@ -1,0 +1,14 @@
+node_modules/
+.env
+/storage-state/
+/dist/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/json-test-report.json
+/junit-test-report.xml
+/allure-report
+/allure-results
+/.DS_Store
+/test-data/.DS_Store

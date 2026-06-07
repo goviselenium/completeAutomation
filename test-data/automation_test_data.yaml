@@ -1,0 +1,6 @@
+name: Testers Talk Automation
+version: 1.0
+testData:
+  searchKeyword: "Selenium Tutorial"
+  expectedResults: 5
+  timeout: 30

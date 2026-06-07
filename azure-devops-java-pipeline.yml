@@ -1,0 +1,147 @@
+trigger:
+  - main
+
+# Schedule for automatic runs
+schedules:
+  - cron: "30 2 * * *"
+    displayName: Daily Build Trigger
+    branches:
+      include:
+        - main
+    always: true
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+  TEST_EXECUTION_ENV: 'ci'
+
+stages:
+  - stage: Setup
+    displayName: 'Setup and Build'
+    jobs:
+      - job: BuildAndTest
+        displayName: 'Build and Run Tests'
+        steps:
+          # Install Java
+          - task: JavaToolInstaller@0
+            inputs:
+              versionSpec: '11'
+              jdkArchitectureOption: 'x64'
+              jdkSourceOption: 'PreInstalled'
+            displayName: 'Install Java 11'
+
+          # Run Maven clean install
+          - task: Maven@3
+            inputs:
+              mavenPomFile: 'pom.xml'
+              mavenOptions: '-Xmx3072m'
+              javaHomeOption: 'JDKVersion'
+              jdkVersionOption: '1.11'
+              jdkArchitectureOption: 'x64'
+              publishJUnitResults: true
+              testResultsFiles: '**/surefire-reports/TEST-*.xml'
+              goals: 'clean install'
+            displayName: 'Maven Clean Install'
+            env:
+              TEST_EXECUTION_ENV: $(TEST_EXECUTION_ENV)
+
+  - stage: Test
+    displayName: 'Run Tests'
+    dependsOn: Setup
+    jobs:
+      - job: SmokeTesting
+        displayName: 'Smoke Testing'
+        steps:
+          - task: Maven@3
+            inputs:
+              mavenPomFile: 'pom.xml'
+              mavenOptions: '-Xmx3072m'
+              javaHomeOption: 'JDKVersion'
+              jdkVersionOption: '1.11'
+              jdkArchitectureOption: 'x64'
+              publishJUnitResults: true
+              testResultsFiles: '**/surefire-reports/TEST-*.xml'
+              goals: 'test -Dgroups=SmokeTesting'
+            displayName: 'Run Smoke Tests'
+            env:
+              TEST_EXECUTION_ENV: $(TEST_EXECUTION_ENV)
+            continueOnError: true
+
+      - job: RegressionTesting
+        displayName: 'Regression Testing'
+        steps:
+          - task: Maven@3
+            inputs:
+              mavenPomFile: 'pom.xml'
+              mavenOptions: '-Xmx3072m'
+              javaHomeOption: 'JDKVersion'
+              jdkVersionOption: '1.11'
+              jdkArchitectureOption: 'x64'
+              publishJUnitResults: true
+              testResultsFiles: '**/surefire-reports/TEST-*.xml'
+              goals: 'test -Dgroups=RegressionTesting'
+            displayName: 'Run Regression Tests'
+            env:
+              TEST_EXECUTION_ENV: $(TEST_EXECUTION_ENV)
+            continueOnError: true
+
+  - stage: Reports
+    displayName: 'Generate and Publish Reports'
+    dependsOn: Test
+    condition: always()
+    jobs:
+      - job: ReportGeneration
+        displayName: 'Test Reports'
+        steps:
+          # Publish Test Results
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: '**/surefire-reports/TEST-*.xml'
+              mergeTestResults: true
+              failTaskOnFailedTests: true
+              testRunTitle: 'Selenium TestNG Automation Tests'
+            displayName: 'Publish Test Results'
+            condition: always()
+
+          # Publish Code Coverage
+          - task: PublishCodeCoverageResults@1
+            inputs:
+              codeCoverageTool: 'JaCoCo'
+              summaryFileLocation: '$(System.DefaultWorkingDirectory)/**/site/jacoco/jacoco.xml'
+              reportDirectory: '$(System.DefaultWorkingDirectory)/**/site/jacoco'
+            displayName: 'Publish Code Coverage'
+            condition: always()
+            continueOnError: true
+
+          # Publish Artifacts
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: '$(System.DefaultWorkingDirectory)/target'
+              ArtifactName: 'selenium-testng-reports'
+              publishLocation: 'Container'
+            displayName: 'Publish Test Artifacts'
+            condition: always()
+
+          # Archive Logs and Screenshots
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: '$(System.DefaultWorkingDirectory)/logs'
+              ArtifactName: 'test-logs'
+              publishLocation: 'Container'
+            displayName: 'Publish Test Logs'
+            condition: always()
+            continueOnError: true
+
+          # Send Email Notification
+          - task: SendEmail@1
+            inputs:
+              SendEmailAddress: 'true'
+              MailAddress: 'your-email@example.com'
+              Subject: 'Automation Test Execution Report'
+              Body: 'Test execution completed. Please check the results in Azure DevOps.'
+            displayName: 'Send Email Notification'
+            condition: always()
+            continueOnError: true

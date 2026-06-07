@@ -1,0 +1,29 @@
+# Create three Azure DevOps Library variable groups:
+#   playwright-dev
+#   playwright-uat
+#   playwright-staging
+#
+# Add these variables to EACH group (values differ per environment):
+#
+# Variable name          | Secret? | Example / notes
+# -----------------------|---------|------------------------------------------
+# UPDATE_TEST_PLAN       | No      | Yes (staging) or No (dev/uat)
+# AZURE_DEVOPS_ORG       | No      | your-org-name
+# AZURE_DEVOPS_PROJECT   | No      | your-project-name
+# TEST_PLAN_ID           | No      | numeric plan ID from Azure Test Plans
+# TEST_SUITE_ID          | No      | numeric suite ID from Azure Test Plans
+# AZURE_DEVOPS_USER      | Yes     | email for Basic auth OR empty if using PAT as password
+# AZURE_DEVOPS_PASS      | Yes     | Personal Access Token (PAT) with Test Management (Read & write)
+# DYN365_USERNAME        | Yes     | Dynamics 365 login
+# DYN365_PASSWORD        | Yes     | Dynamics 365 password
+# DYN365_ORGURL          | No      | https://your-org-dev.crm.dynamics.com/
+# CSH_APPID              | No      | Customer Service Hub app GUID
+# CSW_APPID              | No      | Customer Service Workspace app GUID
+#
+# How to find TEST_PLAN_ID and TEST_SUITE_ID:
+#   Azure DevOps > Test Plans > open your plan > suite URL contains planId and suiteId
+#
+# PAT scope required: Test Management (Read & write)
+#
+# Link variable groups to pipeline:
+#   Pipelines > your pipeline > Edit > Variables > Variable groups > Link
